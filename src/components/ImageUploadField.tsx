@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 
 interface ImageUploadFieldProps {
   label: string;
@@ -11,6 +11,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const urlId = useId();
 
   const handleFile = async (file: File) => {
     if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)) {
@@ -47,7 +48,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
 
   return (
     <div className="admin-image-field">
-      <label>{label}</label>
+      <label htmlFor={urlId} className="admin-image-label">{label} URL</label>
       <div className="admin-image-field-row">
         {value && (
           <div className="admin-image-preview">
@@ -75,14 +76,15 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
             {uploading ? 'Uploading…' : value ? 'Replace image' : 'Upload image'}
           </button>
           <input
+            id={urlId}
             type="text"
-            placeholder="or paste an image URL"
+            placeholder="Or paste an image URL"
             value={value}
             onChange={(e) => onChange(e.target.value)}
           />
         </div>
       </div>
-      {error && <p className="admin-error">{error}</p>}
+      {error && <p className="admin-error" role="alert">{error}</p>}
     </div>
   );
 };

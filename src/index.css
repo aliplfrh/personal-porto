@@ -1423,35 +1423,6 @@ body.nav-open { overflow: hidden; }
 
 .admin-btn-ghost:hover { border-color: var(--border-strong); color: var(--text-primary); }
 
-.admin-tabs {
-  display: flex;
-  gap: var(--space-75);
-  margin-bottom: var(--space-500);
-  overflow-x: auto;
-  padding-bottom: var(--space-100);
-}
-
-.admin-tab {
-  flex-shrink: 0;
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  padding: var(--space-75) var(--space-300);
-  border-radius: 999px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 300ms var(--ease-base), color 300ms var(--ease-base), border-color 300ms var(--ease-base);
-}
-
-.admin-tab:hover { border-color: var(--border-strong); color: var(--text-primary); }
-
-.admin-tab.active {
-  background: #ffffff;
-  color: #000000;
-  border-color: #ffffff;
-}
-
 .admin-section {
   margin-bottom: var(--space-700);
 }
@@ -1531,13 +1502,6 @@ body.nav-open { overflow: hidden; }
 .admin-checkbox input {
   width: auto;
   accent-color: #ffffff;
-}
-
-.admin-btn-add-project {
-  width: auto;
-  display: inline-block;
-  border-style: solid;
-  margin-bottom: var(--space-300);
 }
 
 .admin-project-list {
@@ -1653,13 +1617,6 @@ body.nav-open { overflow: hidden; }
   display: flex;
   flex-direction: column;
   gap: var(--space-100);
-}
-
-.admin-bottom-save {
-  display: flex;
-  justify-content: center;
-  padding-top: var(--space-400);
-  border-top: 1px solid var(--border-subtle);
 }
 
 /* Respect reduced motion preference */

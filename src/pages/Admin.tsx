@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { BookOpenText, Briefcase, Check, ChevronRight, ExternalLink, FileText, FolderKanban, LayoutDashboard, LogOut, Menu, Plus, Save, Trash2, Wrench, X } from 'lucide-react';
 import { useSiteContent } from '../content/SiteContentContext';
 import { SiteContent, ExperienceEntry, ToolEntry } from '../content/types';
 import { Project, ProjectCategory, PROJECT_CATEGORIES } from '../types';
 import ImageUploadField from '../components/ImageUploadField';
+import './Admin.css';
 
 const SESSION_KEY = 'admin_session';
 
@@ -47,8 +48,27 @@ function emptyProject(): Project {
   };
 }
 
-const TABS = ['Hero', 'About', 'Experience', 'Tools', 'Projects', 'Resume'] as const;
+const TABS = ['Dashboard', 'Hero', 'About', 'Experience', 'Tools', 'Projects', 'Resume'] as const;
 type Tab = (typeof TABS)[number];
+const TAB_ICONS = {
+  Dashboard: LayoutDashboard,
+  Hero: BookOpenText,
+  About: FileText,
+  Experience: Briefcase,
+  Tools: Wrench,
+  Projects: FolderKanban,
+  Resume: FileText,
+};
+
+const TAB_DESCRIPTIONS: Record<Tab, string> = {
+  Dashboard: 'Your portfolio at a glance.',
+  Hero: 'Set the introduction visitors see first.',
+  About: 'Tell your story in your own words.',
+  Experience: 'Keep your work and education up to date.',
+  Tools: 'Manage the creative tools shown on your site.',
+  Projects: 'Curate the work featured in your portfolio.',
+  Resume: 'Manage the PDF visitors can download.',
+};
 
 const Admin: React.FC = () => {
   const { content, refresh } = useSiteContent();
@@ -60,7 +80,11 @@ const Admin: React.FC = () => {
 
   const [draft, setDraft] = useState<SiteContent>(content);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const [activeTab, setActiveTab] = useState<Tab>('Projects');
+  const [activeTab, setActiveTab] = useState<Tab>('Dashboard');
+  const [navOpen, setNavOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [resumeUploading, setResumeUploading] = useState(false);
   const [resumeError, setResumeError] = useState('');
@@ -68,6 +92,33 @@ const Admin: React.FC = () => {
   useEffect(() => {
     setDraft(content);
   }, [content]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    // Wait for the mobile drawer to become visible before moving focus into it.
+    const frame = requestAnimationFrame(() => sidebarRef.current?.querySelector<HTMLButtonElement>('.admin-nav-item')?.focus());
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNavOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('keydown', onKeyDown); };
+  }, [navOpen]);
+
+  const closeNavigation = () => {
+    setNavOpen(false);
+    menuButtonRef.current?.focus();
+  };
+
+  const selectTab = (tab: Tab) => {
+    setActiveTab(tab);
+    setNavOpen(false);
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      requestAnimationFrame(() => titleRef.current?.focus());
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,26 +210,29 @@ const Admin: React.FC = () => {
 
   if (!session) {
     return (
-      <div className="admin-page">
+      <main id="main" className="admin-page admin-auth-page" tabIndex={-1}>
         <div className="admin-login">
-          <h1>Admin login</h1>
+          <span className="admin-brand-mark" aria-hidden="true">a.</span>
+          <p className="admin-login-kicker">PRIVATE WORKSPACE</p>
+          <h1>Welcome back.</h1>
+          <p className="admin-login-intro">Sign in to edit your portfolio.</p>
           <form onSubmit={handleLogin}>
             <label>
               Username
-              <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
+              <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
             </label>
             <label>
               Password
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
             </label>
-            {loginError && <p className="admin-error">{loginError}</p>}
+            {loginError && <p className="admin-error" role="alert">{loginError}</p>}
             <button type="submit" className="admin-btn-primary" disabled={loggingIn}>
               {loggingIn ? 'Logging in…' : 'Log in'}
             </button>
           </form>
-          <Link to="/" className="admin-back-link">Back to site</Link>
+          <Link to="/" className="admin-back-link">← Back to portfolio</Link>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -204,30 +258,113 @@ const Admin: React.FC = () => {
   };
 
   return (
-    <div className="admin-page">
-      <div className="admin-topbar">
-        <h1>Edit portfolio</h1>
-        <div className="admin-topbar-actions">
-          <Link to="/" className="admin-back-link">View site</Link>
-          <button className="admin-btn-ghost" onClick={handleLogout}>Log out</button>
-          <button className="admin-btn-primary" onClick={handleSave} disabled={status === 'saving'}>
-            {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved ✓' : 'Save changes'}
-          </button>
+    <div className="admin-page admin-shell">
+      {navOpen && <button type="button" className="admin-nav-scrim" aria-label="Close navigation" onClick={closeNavigation} />}
+      <aside ref={sidebarRef} className="admin-sidebar" data-open={navOpen} aria-label="Admin navigation" onKeyDown={(event) => {
+        if (!navOpen || event.key !== 'Tab' || !window.matchMedia('(max-width: 760px)').matches) return;
+        const items = sidebarRef.current?.querySelectorAll<HTMLElement>('button, a[href]');
+        if (!items?.length) return;
+        if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }
+        else if (!event.shiftKey && document.activeElement === items[items.length - 1]) { event.preventDefault(); items[0].focus(); }
+      }}>
+        <div className="admin-sidebar-brand">
+          <span className="admin-brand-mark" aria-hidden="true">a.</span>
+          <span className="admin-brand-copy"><strong>aliplfrh</strong><small>PORTFOLIO STUDIO</small></span>
+          <button type="button" className="admin-nav-close" aria-label="Close navigation" onClick={closeNavigation}><X size={18} /></button>
         </div>
-      </div>
-      {status === 'error' && <p className="admin-error">Could not save. Try again.</p>}
+        <nav id="admin-sidebar-nav" className="admin-nav" aria-label="Content sections">
+          <span className="admin-nav-caption">WORKSPACE</span>
+          {TABS.map((tab) => {
+            const Icon = TAB_ICONS[tab];
+            return (
+              <button
+                key={tab}
+                type="button"
+                className={`admin-nav-item ${activeTab === tab ? 'active' : ''}`}
+                aria-current={activeTab === tab ? 'page' : undefined}
+                onClick={() => selectTab(tab)}
+              >
+                <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span>{tab}</span>
+                {tab === 'Projects' && <span className="admin-nav-count">{draft.projects.length}</span>}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="admin-sidebar-bottom">
+          <Link to="/" className="admin-sidebar-link"><ExternalLink size={17} aria-hidden="true" /> View portfolio</Link>
+          <button type="button" className="admin-sidebar-link" onClick={handleLogout}><LogOut size={17} aria-hidden="true" /> Log out</button>
+        </div>
+      </aside>
 
-      <div className="admin-tabs">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            className={`admin-tab ${activeTab === tab ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+      <main id="main" className="admin-workspace" tabIndex={-1}>
+        <header className="admin-topbar">
+          <div className="admin-topbar-title">
+            <button ref={menuButtonRef} type="button" className="admin-menu-trigger" aria-label="Open navigation" aria-expanded={navOpen} aria-controls="admin-sidebar-nav" onClick={() => setNavOpen(true)}><Menu size={20} /></button>
+            <span className="admin-topbar-location">Workspace <span aria-hidden="true">/</span> <strong>{activeTab}</strong></span>
+          </div>
+          <div className="admin-topbar-actions">
+            <span className={`admin-save-status ${status === 'error' ? 'is-error' : ''}`} role="status" aria-live="polite">
+              {status === 'saved' ? <><Check size={15} aria-hidden="true" /> Saved</> : status === 'error' ? 'Save failed' : null}
+            </span>
+            <button type="button" className="admin-btn-primary" onClick={handleSave} disabled={status === 'saving'}>
+              <Save size={16} aria-hidden="true" /> {status === 'saving' ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </header>
+        <div className="admin-content">
+          <div className="admin-page-heading">
+            <div>
+              <span className="admin-overline">PORTFOLIO / ADMIN</span>
+              <h1 ref={titleRef} tabIndex={-1}>{activeTab === 'Dashboard' ? 'Overview' : activeTab === 'Projects' && editingProject ? 'Edit project' : activeTab}</h1>
+              <p>{activeTab === 'Projects' && editingProject ? editingProject.title : TAB_DESCRIPTIONS[activeTab]}</p>
+            </div>
+            {activeTab === 'Projects' && !editingProject && (
+              <button type="button" className="admin-btn-ghost admin-add-action" onClick={addProject}><Plus size={16} aria-hidden="true" /> Add project</button>
+            )}
+          </div>
+          {status === 'error' && <p className="admin-error admin-save-error" role="alert">Could not save. Check your connection and try again.</p>}
+
+          {activeTab === 'Dashboard' && (
+            <div className="admin-dashboard">
+              <div className="admin-metrics" aria-label="Portfolio summary">
+                {([
+                  { label: 'Projects', value: draft.projects.length, icon: FolderKanban, tab: 'Projects' },
+                  { label: 'Creative tools', value: draft.tools.length, icon: Wrench, tab: 'Tools' },
+                  { label: 'Experience entries', value: draft.workExperiences.length + draft.studyExperiences.length, icon: Briefcase, tab: 'Experience' },
+                  { label: 'Bio paragraphs', value: draft.about.bioParagraphs.length, icon: FileText, tab: 'About' },
+                ] as const).map(({ label, value, icon: Icon, tab }) => (
+                  <button type="button" key={label} className="admin-metric" onClick={() => selectTab(tab)}>
+                    <span className="admin-metric-top"><span>{label}</span><Icon size={18} strokeWidth={1.7} aria-hidden="true" /></span>
+                    <strong>{value}</strong>
+                    <span className="admin-metric-link">Manage <ChevronRight size={14} aria-hidden="true" /></span>
+                  </button>
+                ))}
+              </div>
+              <div className="admin-dashboard-grid">
+                <section className="admin-dashboard-panel" aria-labelledby="admin-projects-heading">
+                  <div className="admin-panel-heading"><div><h2 id="admin-projects-heading">Your projects</h2><p>A quick look at your portfolio library.</p></div><button type="button" className="admin-text-action" onClick={() => selectTab('Projects')}>View all <ChevronRight size={16} aria-hidden="true" /></button></div>
+                  {draft.projects.length ? (
+                    <div className="admin-overview-projects">
+                      {draft.projects.slice(0, 4).map((project) => (
+                        <button type="button" key={project.id} className="admin-overview-project" onClick={() => { setEditingProjectId(project.id); selectTab('Projects'); }}>
+                          <span className="admin-overview-thumb">{project.thumbnail && <img src={project.thumbnail} alt="" loading="lazy" />}</span>
+                          <span className="admin-overview-project-copy"><strong>{project.title || 'Untitled project'}</strong><small>{project.categories.map((category) => PROJECT_CATEGORIES.find((item) => item.value === category)?.label).filter(Boolean).join(', ') || 'No category yet'}</small></span>
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : <p className="admin-empty-note">No projects yet. Add one from the Projects section.</p>}
+                </section>
+                <section className="admin-dashboard-panel admin-site-panel" aria-labelledby="admin-site-heading">
+                  <div className="admin-panel-heading"><div><h2 id="admin-site-heading">Site content</h2><p>Everything you can edit, in one place.</p></div></div>
+                  <div className="admin-site-preview"><span className="admin-site-preview-label">HERO INTRODUCTION</span><strong>{draft.hero.greeting || 'Add your greeting in Hero'}</strong><p>{draft.hero.status}</p></div>
+                  <button type="button" className="admin-overview-link" onClick={() => selectTab('Hero')}><span>Edit introduction</span><ChevronRight size={16} aria-hidden="true" /></button>
+                  <button type="button" className="admin-overview-link" onClick={() => selectTab('Resume')}><span>Manage resume</span><ChevronRight size={16} aria-hidden="true" /></button>
+                </section>
+              </div>
+            </div>
+          )}
 
       {activeTab === 'Hero' && (
         <section className="admin-section">
@@ -261,15 +398,18 @@ const Admin: React.FC = () => {
           <h2>Bio paragraphs</h2>
           {draft.about.bioParagraphs.map((p, i) => (
             <div className="admin-row" key={i}>
-              <textarea
-                rows={3}
-                value={p}
-                onChange={(e) => {
-                  const next = [...draft.about.bioParagraphs];
-                  next[i] = e.target.value;
-                  setDraft({ ...draft, about: { bioParagraphs: next } });
-                }}
-              />
+              <label>
+                Paragraph {i + 1}
+                <textarea
+                  rows={3}
+                  value={p}
+                  onChange={(e) => {
+                    const next = [...draft.about.bioParagraphs];
+                    next[i] = e.target.value;
+                    setDraft({ ...draft, about: { bioParagraphs: next } });
+                  }}
+                />
+              </label>
               <button
                 className="admin-btn-remove"
                 onClick={() => {
@@ -378,24 +518,28 @@ const Admin: React.FC = () => {
         <section className="admin-section">
           {draft.tools.map((tool, i) => (
             <div className="admin-row" key={i}>
-              <input
-                placeholder="Name"
-                value={tool.name}
-                onChange={(e) => {
-                  const next = [...draft.tools];
-                  next[i] = { ...next[i], name: e.target.value };
-                  setDraft({ ...draft, tools: next });
-                }}
-              />
-              <input
-                placeholder="Icon URL"
-                value={tool.iconUrl}
-                onChange={(e) => {
-                  const next = [...draft.tools];
-                  next[i] = { ...next[i], iconUrl: e.target.value };
-                  setDraft({ ...draft, tools: next });
-                }}
-              />
+              <label>
+                Tool name
+                <input
+                  value={tool.name}
+                  onChange={(e) => {
+                    const next = [...draft.tools];
+                    next[i] = { ...next[i], name: e.target.value };
+                    setDraft({ ...draft, tools: next });
+                  }}
+                />
+              </label>
+              <label>
+                Icon URL
+                <input
+                  value={tool.iconUrl}
+                  onChange={(e) => {
+                    const next = [...draft.tools];
+                    next[i] = { ...next[i], iconUrl: e.target.value };
+                    setDraft({ ...draft, tools: next });
+                  }}
+                />
+              </label>
               <button
                 className="admin-btn-remove"
                 onClick={() => setDraft({ ...draft, tools: draft.tools.filter((_, idx) => idx !== i) })}
@@ -412,48 +556,32 @@ const Admin: React.FC = () => {
 
       {activeTab === 'Projects' && !editingProject && (
         <section className="admin-section">
-          <button className="admin-btn-add admin-btn-add-project" onClick={addProject}>
-            + Add project
-          </button>
-
           <div className="admin-project-list">
             {draft.projects.map((project) => (
-              <div
-                key={project.id}
-                className="admin-project-row"
-                onClick={() => setEditingProjectId(project.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setEditingProjectId(project.id);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                <div className="admin-project-row-thumb">
-                  {project.thumbnail && <img src={project.thumbnail} alt="" />}
-                </div>
-                <div className="admin-project-row-info">
-                  <span className="admin-project-row-title">{project.title || 'Untitled project'}</span>
-                  <span className="admin-project-row-meta">
-                    {project.categories
-                      .map((c) => PROJECT_CATEGORIES.find((pc) => pc.value === c)?.label)
-                      .filter(Boolean)
-                      .join(', ') || 'No category yet'}
-                    {' · '}
-                    {project.year}
+              <div key={project.id} className="admin-project-row">
+                <button type="button" className="admin-project-row-open" onClick={() => setEditingProjectId(project.id)} aria-label={`Edit ${project.title || 'Untitled project'}`}>
+                  <span className="admin-project-row-thumb">
+                    {project.thumbnail && <img src={project.thumbnail} alt="" loading="lazy" />}
                   </span>
-                </div>
+                  <span className="admin-project-row-info">
+                    <span className="admin-project-row-title">{project.title || 'Untitled project'}</span>
+                    <span className="admin-project-row-meta">
+                      {project.categories
+                        .map((c) => PROJECT_CATEGORIES.find((pc) => pc.value === c)?.label)
+                        .filter(Boolean)
+                        .join(', ') || 'No category yet'}
+                      {' · '}
+                      {project.year}
+                    </span>
+                  </span>
+                </button>
                 <button
+                  type="button"
                   className="admin-project-row-delete"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteProject(project.id);
-                  }}
+                  onClick={() => deleteProject(project.id)}
                   aria-label={`Delete ${project.title}`}
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -592,11 +720,8 @@ const Admin: React.FC = () => {
         </section>
       )}
 
-      <div className="admin-bottom-save">
-        <button className="admin-btn-primary" onClick={handleSave} disabled={status === 'saving'}>
-          {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved ✓' : 'Save changes'}
-        </button>
-      </div>
+        </div>
+      </main>
     </div>
   );
 };
