@@ -544,7 +544,7 @@ const Admin: React.FC = () => {
             <ImageUploadField
               label="Thumbnail"
               value={editingProject.thumbnail}
-              onChange={(url) => updateEditingProject({ thumbnail: url })}
+              onChange={(url) => updateEditingProject({ thumbnail: url, thumbnailImage: url })}
               token={session.token}
             />
 

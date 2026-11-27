@@ -13,8 +13,8 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      setError('Please choose an image file.');
+    if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)) {
+      setError('Please choose a PNG, JPEG, GIF or WebP image.');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -58,7 +58,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
           <input
             ref={inputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/gif,image/webp"
             style={{ display: 'none' }}
             onChange={(e) => {
               const file = e.target.files?.[0];

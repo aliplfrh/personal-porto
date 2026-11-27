@@ -77,6 +77,7 @@ Personal portfolio of **Alief Lutfha'ul Ridho** — a visual artist based in Ind
 - 🎭 **Animated page transitions** via Framer Motion `AnimatePresence`
 - 🗺️ **Interactive world map**, live clock, artwork carousel on the hero
 - ✏️ **Built-in CMS** — edit hero, about, timeline & tools from the `/admin` page (persisted via Netlify Blobs, no rebuild needed)
+- 🖼️ **Admin image uploads** — new images go to Supabase Storage; see [setup instructions](docs/supabase-storage-setup.md). Content and resume PDFs remain in Netlify Blobs.
 - 📱 Fully responsive · ⚡ Vite-fast builds · 🌙 dark-first monochrome design
 
 ### Creative Toolkit

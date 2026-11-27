@@ -1,5 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { ImageValidationError, StorageConfigurationError, uploadImage } from './supabase-storage.mts';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
@@ -81,8 +82,23 @@ export default async (req: Request) => {
     });
   }
 
-  // A fixed key (e.g. "resume") overwrites in place, so its public URL never changes.
-  // Without one, each upload gets a unique key so files never collide.
+  if (isImage) {
+    try {
+      const url = await uploadImage(file, {
+        url: Netlify.env.get('SUPABASE_URL'),
+        serviceKey: Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+      });
+      return Response.json({ url });
+    } catch (error) {
+      const status = error instanceof ImageValidationError ? 400
+        : error instanceof StorageConfigurationError ? 503 : 502;
+      const message = error instanceof ImageValidationError || error instanceof StorageConfigurationError
+        ? error.message : 'Image upload failed. Please try again.';
+      return Response.json({ error: message }, { status });
+    }
+  }
+
+  // Resume PDFs retain the existing Netlify Blobs flow and URL format.
   const requestedKey = form.get('key');
   const key =
     typeof requestedKey === 'string' && requestedKey.trim()
