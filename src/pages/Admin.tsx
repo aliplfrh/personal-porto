@@ -5,6 +5,7 @@ import { useSiteContent } from '../content/SiteContentContext';
 import { SiteContent, ExperienceEntry, ToolEntry } from '../content/types';
 import { Project, ProjectCategory, PROJECT_CATEGORIES } from '../types';
 import ImageUploadField from '../components/ImageUploadField';
+import ProjectToolChecklist from '../components/ProjectToolChecklist';
 import { projectTools } from '../data/projectCatalog';
 import './Admin.css';
 
@@ -649,11 +650,12 @@ const Admin: React.FC = () => {
                 )}
               </datalist>
             </label>
-            <label>
-              Tools / tech stack (comma separated)
-              <input key={editingProject.id} defaultValue={projectTools(editingProject).join(', ')}
-                onChange={(e) => updateEditingProject({ tools: e.target.value.split(',').map(t => t.trim()).filter(Boolean) })} />
-            </label>
+            <ProjectToolChecklist
+              key={editingProject.id}
+              catalog={draft.tools}
+              selected={projectTools(editingProject)}
+              onChange={tools => updateEditingProject({ tools })}
+            />
             <label>
               Project link (optional)
               <input type="url" placeholder="https://" value={editingProject.projectUrl ?? ''}

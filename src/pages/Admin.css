@@ -195,6 +195,30 @@
 .admin-dashboard .admin-empty-note { padding: 18px 0; border-top: 1px solid var(--admin-line); }
 
 /* Editors preserve existing inputs/actions, but use the same workspace panels. */
+.admin-tool-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: .5rem;
+}
+.admin-tool-option {
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.admin-tool-option:has(:checked) {
+  border-color: var(--text-secondary);
+  background: var(--bg-surface-raised);
+}
+.admin-tool-option .stack-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.admin-tool-option .stack-icon-fallback { font-size: 10px; }
+.admin-tool-hint { display: block; margin-top: .5rem; color: var(--text-secondary); }
 .admin-content > .admin-section,
 .admin-content > .admin-section ~ .admin-section { max-width: 900px; }
 .admin-page.admin-shell .admin-section { padding: 26px; margin: 0 0 18px; background: var(--admin-panel); border: 1px solid var(--admin-line); border-radius: 12px; }

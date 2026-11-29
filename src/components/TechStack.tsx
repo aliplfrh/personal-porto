@@ -48,7 +48,7 @@ interface ToolIconProps {
   tool: ToolEntry;
 }
 
-const ToolIcon: React.FC<ToolIconProps> = ({ tool }) => {
+export const ToolIcon: React.FC<ToolIconProps> = ({ tool }) => {
   // Icons are decorative here: every tile repeats the tool name as visible text,
   // so the image is hidden from assistive tech instead of announced twice.
   const [failed, setFailed] = useState(!tool.iconUrl);
