@@ -5,9 +5,10 @@ interface ImageUploadFieldProps {
   value: string;
   onChange: (url: string) => void;
   token: string;
+  onUploading: (started: boolean) => void;
 }
 
-const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onChange, token }) => {
+const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onChange, token, onUploading }) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -25,6 +26,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
 
     setError('');
     setUploading(true);
+    onUploading(true);
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -43,6 +45,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
       setError('Could not reach the server.');
     } finally {
       setUploading(false);
+      onUploading(false);
     }
   };
 
@@ -79,6 +82,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
             id={urlId}
             type="text"
             placeholder="Or paste an image URL"
+            disabled={uploading}
             value={value}
             onChange={(e) => onChange(e.target.value)}
           />

@@ -1,5 +1,7 @@
-import { getStore } from '@netlify/blobs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+
+const TABLE = 'portfolio_content';
+const ROW_ID = 'site';
 
 function verifyToken(token: string | null): boolean {
   const secret = Netlify.env.get('SESSION_SECRET');
@@ -19,55 +21,73 @@ function verifyToken(token: string | null): boolean {
   return Number.isFinite(expiresAt) && Date.now() < expiresAt;
 }
 
+/** Supabase REST origin plus the server-only key; never exposed to the browser. */
+function supabase() {
+  const url = Netlify.env.get('SUPABASE_URL');
+  const key = Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return null;
+    return { origin: parsed.origin, key };
+  } catch {
+    return null;
+  }
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
 export default async (req: Request) => {
-  const store = getStore('site-content');
+  const db = supabase();
+  if (!db) return json({ error: 'Content store is not configured.' }, 503);
+
+  const headers = { apikey: db.key, Authorization: `Bearer ${db.key}` };
 
   if (req.method === 'GET') {
-    const data = await store.get('content', { type: 'json' }).catch(() => null);
-    return new Response(JSON.stringify(data ?? null), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-    });
+    const response = await fetch(
+      `${db.origin}/rest/v1/${TABLE}?id=eq.${ROW_ID}&select=content`,
+      { headers },
+    ).catch(() => null);
+    if (!response || !response.ok) return json({ error: 'Content store unavailable.' }, 502);
+    const rows = (await response.json()) as Array<{ content?: unknown }>;
+    return json(rows[0]?.content ?? null);
   }
 
   if (req.method === 'PUT') {
     const authHeader = req.headers.get('Authorization') || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
 
-    if (!verifyToken(token)) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    if (!verifyToken(token)) return json({ error: 'Unauthorized' }, 401);
 
     let body: unknown;
     try {
       body = await req.json();
     } catch {
-      return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return json({ error: 'Invalid JSON body' }, 400);
     }
 
-    if (!body || typeof body !== 'object') {
-      return new Response(JSON.stringify({ error: 'Content must be a JSON object' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
+    if (!body || typeof body !== 'object' || !Array.isArray((body as { projects?: unknown }).projects)) {
+      return json({ error: 'Content must be an object with a projects list' }, 400);
     }
 
-    await store.setJSON('content', body);
+    const response = await fetch(`${db.origin}/rest/v1/${TABLE}`, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify({ id: ROW_ID, content: body }),
+    }).catch(() => null);
 
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    if (!response || !response.ok) return json({ error: 'Could not save content.' }, 502);
+    return json({ ok: true });
   }
 
-  return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-    status: 405,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return json({ error: 'Method not allowed' }, 405);
 };

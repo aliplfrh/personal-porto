@@ -1,6 +1,5 @@
-import { getStore } from '@netlify/blobs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { ImageValidationError, StorageConfigurationError, uploadImage } from './supabase-storage.mts';
+import { ImageValidationError, StorageConfigurationError, uploadImage, uploadObject } from './supabase-storage.mts';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
@@ -98,18 +97,23 @@ export default async (req: Request) => {
     }
   }
 
-  // Resume PDFs retain the existing Netlify Blobs flow and URL format.
+  // Resume PDFs now live beside the images, in Supabase Storage.
   const requestedKey = form.get('key');
   const key =
     typeof requestedKey === 'string' && requestedKey.trim()
       ? requestedKey.trim()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensionFor(file)}`;
 
-  const store = getStore('site-assets');
-  await store.set(key, file, { metadata: { contentType: file.type } });
-
-  return new Response(JSON.stringify({ url: `/.netlify/functions/asset?key=${encodeURIComponent(key)}` }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  try {
+    const url = await uploadObject(file, `documents/${key}`, {
+      url: Netlify.env.get('SUPABASE_URL'),
+      serviceKey: Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+    });
+    return Response.json({ url });
+  } catch (error) {
+    const status = error instanceof StorageConfigurationError ? 503 : 502;
+    const message = error instanceof StorageConfigurationError
+      ? error.message : 'Resume upload failed. Please try again.';
+    return Response.json({ error: message }, { status });
+  }
 };

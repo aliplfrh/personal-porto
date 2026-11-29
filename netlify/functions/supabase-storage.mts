@@ -48,7 +48,27 @@ export async function uploadImage(
     throw new StorageConfigurationError('Supabase Storage URL is invalid.');
   }
 
-  const path = `images/${createId()}.${extension}`;
+  return uploadObject(file, `images/${createId()}.${extension}`, config, fetcher);
+}
+
+/** Store any allowed portfolio file (resume PDFs included) in the same public bucket. */
+export async function uploadObject(
+  file: File,
+  path: string,
+  config: StorageConfig,
+  fetcher: typeof fetch = fetch,
+): Promise<string> {
+  const { url, serviceKey } = config;
+  if (!url || !serviceKey) throw new StorageConfigurationError('Supabase Storage is not configured.');
+  let origin: string;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') throw new Error('HTTPS required');
+    origin = parsed.origin;
+  } catch {
+    throw new StorageConfigurationError('Supabase Storage URL is invalid.');
+  }
+
   const objectPath = `${BUCKET}/${path}`;
   const response = await fetcher(`${origin}/storage/v1/object/${objectPath}`, {
     method: 'POST',

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { SiteContent } from './types';
 import { defaultContent } from './defaultContent';
 import { Project } from '../types';
@@ -26,13 +26,15 @@ function normalizeContent(data: Partial<SiteContent>): Partial<SiteContent> {
 interface SiteContentContextValue {
   content: SiteContent;
   loading: boolean;
-  refresh: () => void;
+  loadFailed: boolean;
+  applySavedContent: (saved: SiteContent) => void;
 }
 
 const SiteContentContext = createContext<SiteContentContextValue>({
   content: defaultContent,
   loading: false,
-  refresh: () => {},
+  loadFailed: false,
+  applySavedContent: () => {},
 });
 
 export const useSiteContent = () => useContext(SiteContentContext);
@@ -41,29 +43,30 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [content, setContent] = useState<SiteContent>(defaultContent);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    fetch('/.netlify/functions/content')
-      .then((res) => (res.ok ? res.json() : null))
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/.netlify/functions/content', { signal: controller.signal, cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error('Content unavailable');
+        return res.json();
+      })
       .then((data) => {
-        if (data && typeof data === 'object') {
+        if (!controller.signal.aborted && data && typeof data === 'object') {
           const normalized = normalizeContent(data);
           // Merge over defaults so any field missing from a saved edit still falls back cleanly.
           setContent((prev) => ({ ...defaultContent, ...prev, ...normalized }));
         }
       })
       .catch(() => {
-        // No function available (e.g. local dev without `netlify dev`) — defaults are already in state.
+        if (!controller.signal.aborted) setLoadFailed(true);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
   return (
-    <SiteContentContext.Provider value={{ content, loading, refresh: load }}>
+    <SiteContentContext.Provider value={{ content, loading, loadFailed, applySavedContent: setContent }}>
       {children}
     </SiteContentContext.Provider>
   );

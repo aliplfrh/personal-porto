@@ -75,14 +75,21 @@ const TAB_DESCRIPTIONS: Record<Tab, string> = {
 };
 
 const Admin: React.FC = () => {
-  const { content, refresh } = useSiteContent();
+  const { content, loading, loadFailed, applySavedContent } = useSiteContent();
   const [session, setSession] = useState<Session | null>(() => loadSession());
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [draft, setDraft] = useState<SiteContent>(content);
+  const [edits, setEdits] = useState<SiteContent | null>(null);
+  const draft = edits ?? content;
+  const saving = useRef(false);
+  const [imageUploads, setImageUploads] = useState(0);
+  const trackUpload = (started: boolean) => setImageUploads(count => count + (started ? 1 : -1));
+  const setDraft = (update: React.SetStateAction<SiteContent>) => {
+    setEdits(current => typeof update === 'function' ? update(current ?? content) : update);
+  };
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [activeTab, setActiveTab] = useState<Tab>('Dashboard');
   const [navOpen, setNavOpen] = useState(false);
@@ -92,10 +99,6 @@ const Admin: React.FC = () => {
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [resumeUploading, setResumeUploading] = useState(false);
   const [resumeError, setResumeError] = useState('');
-
-  useEffect(() => {
-    setDraft(content);
-  }, [content]);
 
   useEffect(() => {
     if (!navOpen) return;
@@ -155,7 +158,8 @@ const Admin: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!session) return;
+    if (!session || !edits || saving.current || imageUploads || resumeUploading || loading || loadFailed) return;
+    saving.current = true;
     setStatus('saving');
     try {
       const res = await fetch('/.netlify/functions/content', {
@@ -167,15 +171,21 @@ const Admin: React.FC = () => {
         body: JSON.stringify(draft),
       });
       if (!res.ok) {
-        if (res.status === 401) handleLogout();
+        if (res.status === 401) {
+          handleLogout();
+          setLoginError('Session expired. Sign in again to save your edits.');
+        }
         setStatus('error');
         return;
       }
+      if ((await res.json()).ok !== true) throw new Error('Save not confirmed');
+      applySavedContent(draft);
+      setEdits(current => current === draft ? null : current);
       setStatus('saved');
-      refresh();
-      setTimeout(() => setStatus('idle'), 2500);
     } catch {
       setStatus('error');
+    } finally {
+      saving.current = false;
     }
   };
 
@@ -240,13 +250,22 @@ const Admin: React.FC = () => {
     );
   }
 
+  if (loading || loadFailed) return (
+    <main id="main" className="admin-page">
+      {loading ? <p role="status">Loading portfolio…</p> : <>
+        <p role="alert">Could not load your portfolio for editing.</p>
+        <button onClick={() => window.location.reload()}>Try again</button>
+      </>}
+    </main>
+  );
+
   const editingProject = draft.projects.find((p) => p.id === editingProjectId) || null;
 
   const updateEditingProject = (patch: Partial<Project>) => {
-    setDraft({
-      ...draft,
-      projects: draft.projects.map((p) => (p.id === editingProjectId ? { ...p, ...patch } : p)),
-    });
+    setDraft(current => ({
+      ...current,
+      projects: current.projects.map((p) => (p.id === editingProjectId ? { ...p, ...patch } : p)),
+    }));
   };
 
   const addProject = () => {
@@ -309,9 +328,9 @@ const Admin: React.FC = () => {
           </div>
           <div className="admin-topbar-actions">
             <span className={`admin-save-status ${status === 'error' ? 'is-error' : ''}`} role="status" aria-live="polite">
-              {status === 'saved' ? <><Check size={15} aria-hidden="true" /> Saved</> : status === 'error' ? 'Save failed' : null}
+              {imageUploads || resumeUploading ? 'Uploading…' : status === 'error' ? 'Save failed' : status === 'saving' ? null : edits ? 'Unsaved changes' : status === 'saved' ? <><Check size={15} aria-hidden="true" /> Saved</> : null}
             </span>
-            <button type="button" className="admin-btn-primary" onClick={handleSave} disabled={status === 'saving'}>
+            <button type="button" className="admin-btn-primary" onClick={handleSave} disabled={!edits || status === 'saving' || imageUploads > 0 || resumeUploading}>
               <Save size={16} aria-hidden="true" /> {status === 'saving' ? 'Saving…' : 'Save changes'}
             </button>
           </div>
@@ -490,12 +509,14 @@ const Admin: React.FC = () => {
                     />
                   </label>
                   <ImageUploadField
+                    onUploading={trackUpload}
                     label={key === 'studyExperiences' ? 'University logo' : 'Organization logo'}
                     value={item.logoSrc || ''}
                     onChange={(url) => {
-                      const next = [...draft[key]];
-                      next[i] = { ...next[i], logoSrc: url };
-                      setDraft({ ...draft, [key]: next });
+                      setDraft(current => ({
+                        ...current,
+                        [key]: current[key].map(entry => entry.id === item.id ? { ...entry, logoSrc: url } : entry),
+                      }));
                     }}
                     token={session.token}
                   />
@@ -696,6 +717,7 @@ const Admin: React.FC = () => {
             </label>
 
             <ImageUploadField
+              onUploading={trackUpload}
               label="Thumbnail"
               value={editingProject.thumbnail}
               onChange={(url) => updateEditingProject({ thumbnail: url, thumbnailImage: url })}
