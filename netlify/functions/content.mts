@@ -82,7 +82,7 @@ export default async (req: Request) => {
         'Content-Type': 'application/json',
         Prefer: 'resolution=merge-duplicates,return=minimal',
       },
-      body: JSON.stringify({ id: ROW_ID, content: body }),
+      body: JSON.stringify({ id: ROW_ID, content: body, updated_at: new Date().toISOString() }),
     }).catch(() => null);
 
     if (!response || !response.ok) return json({ error: 'Could not save content.' }, 502);
