@@ -7,11 +7,15 @@ import { Project } from '../types';
 // `category: 'video' | 'graphic'` field instead of `categories: ProjectCategory[]`.
 // Backfill it on read so existing saved projects keep working without a manual re-save.
 function normalizeProject(project: Project & { category?: 'video' | 'graphic' }): Project {
-  if (Array.isArray(project.categories) && project.categories.length > 0) {
-    return project;
-  }
   const fallback = project.category === 'graphic' ? 'graphic-design' : 'video-editing';
-  return { ...project, categories: [fallback] };
+  const client = project.client?.trim() || '';
+  const legacyCollection = /^apatte\s*62\b/i.test(client) ? 'APATTE62'
+    : /^nol derajat film$/i.test(client) ? 'Nol Derajat Film' : '';
+  return {
+    ...project,
+    categories: Array.isArray(project.categories) ? project.categories : [fallback],
+    collection: project.collection ?? legacyCollection,
+  };
 }
 
 function normalizeContent(data: Partial<SiteContent>): Partial<SiteContent> {

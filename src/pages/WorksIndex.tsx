@@ -1,88 +1,77 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useSiteContent } from '../content/SiteContentContext';
+import { catalogGroups } from '../data/projectCatalog';
 import { PROJECT_CATEGORIES } from '../types';
-import Reveal from '../components/Reveal';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-const WorksIndex: React.FC = () => {
+export default function WorksIndex() {
   const { content } = useSiteContent();
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const projects = content.projects;
+  const [params] = useSearchParams();
+  const [preview, setPreview] = useState<string[]>([]);
+  const category = PROJECT_CATEGORIES.find(c => c.value === params.get('field'));
+  const filtered = content.projects.filter(p => !category || p.categories.includes(category.value));
+  const groups = catalogGroups(filtered);
+  const selected = params.get('collection');
+  const members = selected ? groups.get(`collection:${selected}`) : undefined;
+  const projects = members ?? filtered;
+  const backdrop = preview[0] || projects[0]?.thumbnailImage || projects[0]?.thumbnail;
+  const sections = [
+    ...PROJECT_CATEGORIES.map(c => ({
+      ...c, projects: projects.filter(p => p.categories.includes(c.value)),
+    })),
+    { value: '', label: 'Other work', projects: projects.filter(p => !p.categories.length) },
+  ].filter(section => section.projects.length && (!category || section.value === category.value));
 
   return (
-    <motion.div
-      className="works-page"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4, ease: EASE }}
-    >
+    <div className="works-page">
       <div className="works-bg" aria-hidden="true">
-        {projects.map((project) => (
-          <div
-            key={project.id}
-            className="works-bg-image"
-            style={{
-              backgroundImage: `url(${project.thumbnailImage || project.thumbnail})`,
-              opacity: activeId === project.id ? 1 : 0,
-            }}
-          />
-        ))}
+        {preview.length > 1 ? (
+          <div className="works-bg-collage" data-count={preview.length}>
+            {preview.map(src => <div key={src} style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />)}
+          </div>
+        ) : backdrop && <div className="works-bg-image" style={{ backgroundImage: `url(${JSON.stringify(backdrop)})`, opacity: preview.length ? 1 : 0.18 }} />}
         <div className="works-bg-overlay" />
       </div>
-
-      <div className="works-header">
-        <h1>Works</h1>
-        <p>A collection of cinematic edits and visual identity projects.</p>
-      </div>
-
-      {PROJECT_CATEGORIES.map(({ value, label }) => {
-        const group = projects.filter((p) => p.categories.includes(value));
-        if (group.length === 0) return null;
-
-        return (
-          <div className="works-group" key={value}>
-            <Reveal from="fade">
-              <h2 className="works-group-title">{label}</h2>
-            </Reveal>
-            <ul className="works-list" onMouseLeave={() => setActiveId(null)}>
-              {group.map((project, index) => (
-                <li
-                  key={project.id}
-                  className={`works-row ${activeId && activeId !== project.id ? 'is-dimmed' : ''}`}
-                >
-                  <Reveal delay={index} from="up" amount={0.15}>
-                    <Link
-                      to={`/portofolio/${project.id}`}
-                      onMouseEnter={() => setActiveId(project.id)}
-                      onFocus={() => setActiveId(project.id)}
-                      onBlur={() => setActiveId(null)}
-                    >
-                      <span className="works-row-thumb" aria-hidden="true">
-                        <img src={project.thumbnailImage || project.thumbnail} alt="" loading="lazy" />
-                      </span>
-                      <span className="works-row-title">{project.title}</span>
-                      <span className="works-row-meta">
-                        {project.client && <span>{project.client}</span>}
-                        <span>{project.year}</span>
-                      </span>
-                    </Link>
-                  </Reveal>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
-
-      {projects.length === 0 && (
-        <p className="projects-empty">No works published yet.</p>
-      )}
-    </motion.div>
+      <header className="works-header">
+        {(members || category) && <Link to="/portofolio" className="work-back" onClick={() => setPreview([])}><ArrowLeft size={16} /> All works</Link>}
+        <h1>{members ? members[0].collection : 'Works'}</h1>
+        <p>{members ? `${members.length} ${members.length === 1 ? 'project' : 'projects'} in this selection` : 'A collection of cinematic edits and visual identity projects.'}</p>
+      </header>
+      {sections.map(section => (
+        <section className="works-section" key={section.value}>
+          <h2>{section.label}</h2>
+          <ul>
+        {(members ? section.projects.map(p => [p]) : [...catalogGroups(section.projects).values()]).map(group => {
+          const project = group[0];
+          const collection = !members && group.length > 1 ? project.collection?.trim() : '';
+          function showPreview() {
+            const covers = group.map(p => p.thumbnailImage || p.thumbnail).filter(Boolean);
+            setPreview([...new Set(covers)].slice(0, 6));
+          }
+          const query = new URLSearchParams();
+          if (section.value) query.set('field', section.value);
+          if (collection) query.set('collection', collection.toLowerCase());
+          return (
+            <li key={project.id}>
+              <Link className="works-entry"
+                to={collection ? `?${query}` : `/portofolio/${encodeURIComponent(project.id)}?${params}`}
+                onFocus={showPreview} onBlur={() => setPreview([])}
+                onMouseEnter={showPreview} onMouseLeave={() => setPreview([])}
+                onClick={() => setPreview([])}>
+                <strong>{collection || project.title}</strong>
+                <span className="works-entry-meta">
+                  <span>{collection ? 'Collection ↗' : project.client}</span>
+                  <span>{collection ? `${group.length} projects` : project.year}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+          </ul>
+        </section>
+      ))}
+      {!sections.length && <p className="projects-empty">No works published yet.</p>}
+    </div>
   );
-};
-
-export default WorksIndex;
+}

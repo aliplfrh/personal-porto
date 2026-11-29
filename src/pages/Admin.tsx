@@ -5,6 +5,7 @@ import { useSiteContent } from '../content/SiteContentContext';
 import { SiteContent, ExperienceEntry, ToolEntry } from '../content/types';
 import { Project, ProjectCategory, PROJECT_CATEGORIES } from '../types';
 import ImageUploadField from '../components/ImageUploadField';
+import { projectTools } from '../data/projectCatalog';
 import './Admin.css';
 
 const SESSION_KEY = 'admin_session';
@@ -42,6 +43,8 @@ function emptyProject(): Project {
     thumbnail: '',
     description: '',
     tags: [],
+    collection: '',
+    tools: [],
     client: '',
     year: new Date().getFullYear(),
     role: '',
@@ -627,7 +630,7 @@ const Admin: React.FC = () => {
             </fieldset>
 
             <label>
-              Description
+              Description (2–3 short sentences)
               <textarea
                 rows={3}
                 value={editingProject.description}
@@ -635,6 +638,27 @@ const Admin: React.FC = () => {
               />
             </label>
 
+            <label>
+              Collection (optional)
+              <input list="project-collections" placeholder="e.g. APATTE62"
+                value={editingProject.collection ?? ''}
+                onChange={(e) => updateEditingProject({ collection: e.target.value })} />
+              <datalist id="project-collections">
+                {[...new Set(draft.projects.map(p => p.collection?.trim()).filter(Boolean))].map(name =>
+                  <option key={name} value={name} />
+                )}
+              </datalist>
+            </label>
+            <label>
+              Tools / tech stack (comma separated)
+              <input key={editingProject.id} defaultValue={projectTools(editingProject).join(', ')}
+                onChange={(e) => updateEditingProject({ tools: e.target.value.split(',').map(t => t.trim()).filter(Boolean) })} />
+            </label>
+            <label>
+              Project link (optional)
+              <input type="url" placeholder="https://" value={editingProject.projectUrl ?? ''}
+                onChange={(e) => updateEditingProject({ projectUrl: e.target.value })} />
+            </label>
             <label>
               Tags (comma separated)
               <input

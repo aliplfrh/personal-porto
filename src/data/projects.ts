@@ -4,6 +4,7 @@ export const projects: Project[] = [
   {
     id: 'commercial-spot-1',
     title: 'MOTION - Brainstorming ',
+    collection: 'Nol Derajat Film',
     categories: ['video-editing'],
     thumbnail: 'https://i.imgur.com/0RDmipm.png',
     thumbnailImage: 'https://i.imgur.com/0RDmipm.png',
@@ -17,6 +18,7 @@ export const projects: Project[] = [
   {
     id: 'poster',
     title: 'Apatte62 Champion Poster',
+    collection: 'APATTE62',
     categories: ['graphic-design'],
     thumbnail: 'https://i.imgur.com/7X71CQH.png',
     description: 'Winning poster of Apatte62 Brawijaya winning Shell Eco Marathon 2024.',
@@ -61,6 +63,7 @@ export const projects: Project[] = [
   {
     id: 'corporate-video',
     title: "What's Up Sineas",
+    collection: 'Nol Derajat Film',
     categories: ['video-editing'],
     thumbnail: 'https://i.imgur.com/miA8Dg7.jpeg',
     thumbnailImage: 'https://i.imgur.com/miA8Dg7.jpeg',
@@ -90,6 +93,7 @@ export const projects: Project[] = [
   {
     id: 'commercial-spot-2',
     title: 'MOTION - Lightning ',
+    collection: 'Nol Derajat Film',
     categories: ['video-editing'],
     thumbnail: 'https://i.imgur.com/pYkny1n.png',
     thumbnailImage: 'https://i.imgur.com/pYkny1n.png',
@@ -103,6 +107,7 @@ export const projects: Project[] = [
   {
     id: 'cue-card',
     title: 'Cue Card Design',
+    collection: 'Nol Derajat Film',
     categories: ['graphic-design'],
     thumbnail: 'https://i.imgur.com/ls4QlLH.png',
     description: 'This cue card is for a community visit event organized by Nol Derajat Film. It features a bold, comic-style design that highlights creativity and cinematic themes.',
@@ -117,6 +122,7 @@ export const projects: Project[] = [
    {
     id: 'achievement apt',
     title: 'Collaborative Proposal Design',
+    collection: 'APATTE62',
     categories: ['graphic-design'],
     thumbnail: 'https://i.imgur.com/nOUeaRb.jpeg',
     description: 'This design is some of my best work on the collaborative book proposal for Apatte62 2025,',
