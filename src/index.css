@@ -53,17 +53,8 @@
   --accent-soft: rgba(255, 255, 255, 0.14);
   --success: #10b981;
 
-  /* Availability accent — a soft sage green used only by the
-     "Available for work" eyebrow so the rest of the site stays monochrome. */
-  --sage-100: #DCE8D2;
-  --sage-200: #C9D8BE;
-  --sage-300: #B6C9A6;
-  --sage-400: #9CAF88;
-  --sage-500: #7E9370;
-  --accent-available: var(--sage-400);
-  --accent-available-text: var(--sage-200);
-  --accent-available-soft: rgba(156, 175, 136, 0.14);
-  --accent-available-border: rgba(156, 175, 136, 0.42);
+  /* Availability accent — sage green for the hero status dot. */
+  --accent-available: #9CAF88;
 
   /* Motion */
   --ease-base: cubic-bezier(0.22, 1, 0.36, 1);

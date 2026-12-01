@@ -102,15 +102,6 @@
   border-radius: 50%;
 }
 
-/* Availability: the pill turns sage green while the status is "available".
-   Only the tint, border, dot and label change — the pill's shape and blur
-   stay the same as the monochrome default. */
-.gph-eyebrow--available {
-  border-color: var(--accent-available-border);
-  background: var(--accent-available-soft);
-  color: var(--accent-available-text);
-}
-
 .gph-bottom {
   position: absolute;
   inset: 0;

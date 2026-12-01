@@ -23,7 +23,6 @@ const Hero: React.FC = () => {
     <GlassPrismHero
       headline={content.hero.greeting}
       eyebrow={content.hero.status}
-      eyebrowClassName={isAvailable ? "gph-eyebrow--available" : ""}
       description={content.hero.bio}
       accent={isAvailable ? "var(--accent-available)" : "#ffffff"}
       actions={

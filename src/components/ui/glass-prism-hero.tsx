@@ -18,8 +18,6 @@ export interface GlassPrismHeroProps extends Omit<React.HTMLAttributes<HTMLEleme
   headline: string;
   /** Small pill above the headline. */
   eyebrow?: React.ReactNode;
-  /** Extra class on the eyebrow pill, e.g. to tint it with a semantic accent. */
-  eyebrowClassName?: string;
   /** Supporting line under the prism. */
   description?: React.ReactNode;
   /** Buttons or links under the description. */
@@ -216,7 +214,6 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
   {
     headline,
     eyebrow,
-    eyebrowClassName = "",
     description,
     actions,
     accent = "#ffffff",
@@ -443,7 +440,7 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         <div ref={copyRef} className={`gph-copy${ready ? " gph-ready" : ""}`}>
           {eyebrow && (
             <div className="gph-eyebrow-wrap">
-              <span className={`gph-eyebrow gph-fade ${eyebrowClassName}`.trim()}>
+              <span className="gph-eyebrow gph-fade">
                 <i className="gph-eyebrow-dot" style={{ background: accent, boxShadow: `0 0 10px ${accent}` }} />
                 {eyebrow}
               </span>
