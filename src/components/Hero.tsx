@@ -13,13 +13,19 @@ import GlassPrismHero from './ui/glass-prism-hero';
  */
 const Hero: React.FC = () => {
   const { content } = useSiteContent();
+  // The status pill reads sage green while the site says the artist is available.
+  const status = content.hero.status ?? "";
+  const isAvailable =
+    /available/i.test(status) &&
+    !/unavailable|not\s+(?:currently\s+)?available|no longer available/i.test(status);
 
   return (
     <GlassPrismHero
       headline={content.hero.greeting}
       eyebrow={content.hero.status}
+      eyebrowClassName={isAvailable ? "gph-eyebrow--available" : ""}
       description={content.hero.bio}
-      accent="#ffffff"
+      accent={isAvailable ? "var(--accent-available)" : "#ffffff"}
       actions={
         <>
           <Link to="/portofolio" className="hero-cta hero-cta-primary">
