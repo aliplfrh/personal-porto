@@ -54,7 +54,6 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
       .then((data) => {
         if (!controller.signal.aborted && data && typeof data === 'object') {
           const normalized = normalizeContent(data);
-          // Merge over defaults so any field missing from a saved edit still falls back cleanly.
           setContent((prev) => ({ ...defaultContent, ...prev, ...normalized }));
         }
       })

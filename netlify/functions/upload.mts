@@ -97,7 +97,6 @@ export default async (req: Request) => {
     }
   }
 
-  // Resume PDFs now live beside the images, in Supabase Storage.
   const requestedKey = form.get('key');
   const key =
     typeof requestedKey === 'string' && requestedKey.trim()

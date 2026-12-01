@@ -74,12 +74,10 @@ vec3 scene(vec2 p){
 /* incoming white beam + the spectrum fan, as rgb light */
 vec3 beams(vec2 p,out float white){
   vec3 L=vec3(0.);white=0.;
-  // incoming
   vec2 head=uS+uDir0*uHeadIn;
   float di=seg(p,uS,head);
   float wi=exp(-di*di/1.6)+.16*exp(-di*di/120.);
   white=wi;L+=vec3(wi);
-  // fan
   for(int i=0;i<NR;i++){
     if(uOk[i]<.5)continue;
     vec2 q=p-uX[i];float t=dot(q,uD[i]);
@@ -372,7 +370,6 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
       if (!visible) return;
       if (frameNo++ % 30 === 0) readTheme();
       const t = reduce ? 99 : (now - t0) / 1000;
-      // the cursor moves the light source (y) and turns the prism a touch (x)
       const angT = (mouse.on ? (mouse.x - 0.5) * 0.2 : 0) + SCR * 1.35;
       const srcT = mouse.on ? 0.2 + Math.min(1, Math.max(0, mouse.y / 0.8)) * 0.3 : 0.3 + (reduce ? 0 : Math.sin(now / 1000 * 0.45) * 0.04);
       const tiltT: V2 = mouse.on ? [(mouse.x - 0.5) * 16, (mouse.y - 0.5) * 10] : [0, 0];

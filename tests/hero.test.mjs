@@ -21,7 +21,6 @@ test('hero is the glass prism scene fed by admin content', () => {
   assert.match(hero, /content\.resumeUrl/);
   assert.doesNotMatch(hero, /WorldMap|Clock|HalftoneWordmark|hero-grid/);
   const source = read('src/components/ui/glass-prism-hero.tsx');
-  // Plain WebGL — no 3D library was added for the scene.
   assert.match(source, /getContext\("webgl"/);
   assert.match(source, /prefers-reduced-motion/);
   // No scroll hint and no stage fade: the handoff is a continuous dot field,

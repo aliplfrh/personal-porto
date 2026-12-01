@@ -1,4 +1,3 @@
-// src/components/ui/random-letter-swap.tsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion, type Transition } from 'framer-motion';
 

@@ -5,7 +5,6 @@ import { RandomLetterSwap } from '@/components/ui/random-letter-swap';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-// Hover scramble timing for the pill nav labels.
 const SWAP_TRANSITION = { duration: 0.6, type: 'spring' } as const;
 const SWAP_STAGGER = 0.025;
 
@@ -119,7 +118,6 @@ const Navbar: React.FC = () => {
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.classList.remove('nav-open');
-      // Return focus to the control that opened the menu.
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
       else toggle?.focus();
     };

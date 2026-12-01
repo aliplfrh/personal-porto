@@ -89,7 +89,6 @@ const InfiniteSlider = memo(function InfiniteSlider({
       : 2;
 
   useEffect(() => {
-    // Reduced motion and offscreen states stay static instead of looping.
     if (reducedMotion || !inView) return;
     if (period <= 0) return;
     const from = reverse ? -period : 0;
