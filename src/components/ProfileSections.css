@@ -146,6 +146,10 @@
   padding-top: clamp(48px, 6vw, 80px);
 }
 
+.prf-section.prf-about-section {
+  padding-bottom: var(--space-300);
+}
+
 .prf-about-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

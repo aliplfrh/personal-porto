@@ -857,6 +857,10 @@ body.nav-open { overflow: hidden; }
   margin-top: var(--space-700);
 }
 
+main:has(> #about) + .footer {
+  margin-top: 0;
+}
+
 .footer-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
