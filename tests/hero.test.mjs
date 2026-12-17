@@ -67,13 +67,14 @@ test('footer retains aliplfrh and composes shared field without extra footer lan
   assert.match(field, /visibilitychange/);
 });
 
-test('bottom footer keeps its six original destinations and adds no controls', () => {
+test('footer offers direct contact, a downloadable CV and social profiles', () => {
   const source = read('src/components/Footer.tsx');
   assert.match(source, /<HalftoneWordmarkFooter/);
-  assert.equal((source.match(/<a\s/g) || []).length, 6);
+  assert.match(source, /href="mailto:aliplfrh@gmail\.com"/);
+  assert.match(source, /href="https:\/\/wa\.me\/6285156930669"/);
   assert.doesNotMatch(source, /<button|Back to top|hello@halden|Careers/);
   for (const href of ['https://github.com/aliplfrh', 'https://linkedin.com/in/aliplfrh', 'https://youtube.com/@aliplfrh', 'https://instagram.com/aliplfrh']) {
     assert.ok(source.includes(href));
   }
-  assert.equal((source.match(/href=\{content.resumeUrl\}/g) || []).length, 2);
+  assert.match(source, /href=\{content.resumeUrl\}\s+download/);
 });

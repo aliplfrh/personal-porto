@@ -49,13 +49,9 @@ test('cell coverage samples alpha and clamps at right/bottom edges', () => {
   assert.ok(cellCoverage(pixels, 4, 0, 0, 6) > 0);
 });
 
-test('footer uses halftone wrapper without adding controls or changing destinations', () => {
+test('footer keeps contact links inside the shared halftone wrapper', () => {
   const source = readFileSync(new URL('../src/components/Footer.tsx', import.meta.url), 'utf8');
   assert.match(source, /<HalftoneWordmarkFooter/);
-  assert.equal((source.match(/<a\s/g) || []).length, 6);
-  assert.doesNotMatch(source, /<button|Back to top|hello@halden|Careers/);
-  for (const href of ['https://github.com/aliplfrh', 'https://linkedin.com/in/aliplfrh', 'https://youtube.com/@aliplfrh', 'https://instagram.com/aliplfrh']) {
-    assert.ok(source.includes(href));
-  }
-  assert.equal((source.match(/href=\{content.resumeUrl\}/g) || []).length, 2);
+  assert.match(source, /<HalftoneWordmarkFooter[^>]*>[\s\S]*mailto:[\s\S]*content\.resumeUrl[\s\S]*<\/HalftoneWordmarkFooter>/);
+  assert.doesNotMatch(source, /<button|<footer\b/);
 });

@@ -906,12 +906,15 @@ main:has(> #about) + .footer {
   flex-wrap: wrap;
 }
 
-.footer-social a {
+.footer-action {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  padding: 0 12px;
+  min-height: 44px;
+  gap: 6px;
+  font-size: var(--text-sm);
+  text-decoration: none;
   border-radius: 10px;
   background: var(--bg-surface-raised);
   border: 1px solid var(--border-subtle);
@@ -919,9 +922,10 @@ main:has(> #about) + .footer {
   transition: background 300ms var(--ease-base), border-color 300ms var(--ease-base), color 300ms var(--ease-base), transform 300ms var(--ease-base);
 }
 
-.footer-social a:hover { background: var(--bg-surface-higher); border-color: var(--border-strong); color: var(--text-primary); transform: translateY(-2px); }
+.footer-action:hover { background: var(--bg-surface-higher); border-color: var(--border-strong); color: var(--text-primary); transform: translateY(-2px); }
 
 .footer-meta {
+  align-items: center;
   grid-column: 1 / -1;
   margin-top: var(--space-400);
   padding-top: var(--space-200);
@@ -933,6 +937,10 @@ main:has(> #about) + .footer {
   gap: var(--space-200);
   flex-wrap: wrap;
 }
+
+.footer-meta span { margin-right: auto; }
+.footer-meta a { display: flex; align-items: center; min-height: 40px; color: inherit; }
+.footer-meta a:hover { color: var(--text-primary); }
 
 @media (max-width: 768px) {
   .footer-content { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-200); }
@@ -1285,33 +1293,8 @@ main:has(> #about) + .footer {
 }
 
 /* ============================================================
-   Admin — entry button, login, and edit UI
+   Admin — login and edit UI
    ============================================================ */
-.admin-entry-btn {
-  position: fixed;
-  top: var(--space-300);
-  right: var(--space-400);
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: rgba(24, 24, 24, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  transition: background 300ms var(--ease-base), color 300ms var(--ease-base), border-color 300ms var(--ease-base);
-}
-
-.admin-entry-btn:hover {
-  background: var(--bg-surface-higher);
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-}
-
 .admin-page {
   min-height: 100vh;
   background: var(--bg-base);

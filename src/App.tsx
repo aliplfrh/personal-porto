@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Routes, Route, useLocation, Link } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { LogIn } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AmbientBackground from './components/AmbientBackground';
@@ -92,10 +91,6 @@ function App() {
 
   return (
     <div className="app">
-      <Link to="/admin" className="admin-entry-btn" aria-label="Admin login">
-        <LogIn size={16} />
-      </Link>
-
       <div className="scroll-progress" aria-hidden="true">
         <span className="scroll-progress-bar" />
       </div>
